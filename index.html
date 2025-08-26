@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tracker Promotrices</title>
+    
+    <!-- PWA Meta tags -->
+    <meta name="description" content="Application de suivi quotidien pour promotrices - Fonctionne hors ligne">
+    <meta name="theme-color" content="#667eea">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Tracker Promotrices">
+    
+    <!-- Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512.png">
+    <link rel="apple-touch-icon" href="/icons/icon-192.png">
+    
+    <!-- Styles -->
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/styles.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="header-gradient text-white p-4 relative">
+        <div class="container mx-auto flex justify-between items-center relative z-10">
+            <h1 class="text-xl font-bold">
+                <i class="fas fa-chart-line mr-2"></i>Tracker Promotrices
+                <span class="text-xs bg-white bg-opacity-20 px-2 py-1 rounded-full ml-2">PWA</span>
+            </h1>
+            <div class="flex items-center space-x-3">
+                <button id="exportBtn" onclick="exportData()" class="bg-white bg-opacity-20 px-3 py-2 rounded-lg hover:bg-opacity-30 transition text-sm">
+                    <i class="fas fa-download mr-1"></i>Export
+                </button>
+                <button id="importBtn" onclick="importData()" class="bg-white bg-opacity-20 px-3 py-2 rounded-lg hover:bg-opacity-30 transition text-sm">
+                    <i class="fas fa-upload mr-1"></i>Import
+                </button>
+                <button id="roleBtn" class="bg-white bg-opacity-20 px-4 py-2 rounded-lg hover:bg-opacity-30 transition">
+                    <i class="fas fa-user-cog mr-2"></i><span id="roleBtnText">Mode Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Role Selection Modal -->
+    <div id="roleModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm mx-4 animate-fade-in-up">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Choisir votre rôle</h2>
+            <div class="space-y-3">
+                <button onclick="setRole('promotrice')" class="w-full btn-success text-white p-3 rounded-lg font-medium">
+                    <i class="fas fa-user mr-2"></i>Promotrice
+                </button>
+                <button onclick="setRole('admin')" class="w-full btn-primary text-white p-3 rounded-lg font-medium">
+                    <i class="fas fa-user-shield mr-2"></i>Administrateur
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Password Modal -->
+    <div id="adminPasswordModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm mx-4 animate-fade-in-up">
+            <h2 class="text-xl font-bold mb-4 text-gray-800">Accès Administrateur</h2>
+            <input type="password" id="adminPassword" placeholder="Mot de passe" class="form-input w-full mb-4">
+            <div class="space-y-3">
+                <button onclick="checkAdminPassword()" class="w-full btn-primary text-white p-3 rounded-lg font-medium">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Se connecter
+                </button>
+                <button onclick="closeAdminModal()" class="w-full bg-gray-500 text-white p-3 rounded-lg font-medium hover:bg-gray-600 transition">
+                    Annuler
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto p-4">
+        <!-- Promotrice Interface -->
+        <div id="promotriceInterface" class="hidden">
+            <div class="card p-6">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-clipboard-list mr-2"></i>Saisie Quotidienne
+                </h2>
+                
+                <form id="promotriceForm" class="space-y-6">
+                    <!-- Informations Personnelles -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-user mr-1"></i>Nom & Prénom *
+                            </label>
+                            <input type="text" id="nomPrenom" required class="form-input w-full">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-phone mr-1"></i>Numéro Téléphone *
+                            </label>
+                            <input type="tel" id="telephone" required class="form-input w-full">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-store mr-1"></i>Nom du Magasin *
+                            </label>
+                            <input type="text" id="magasin" required class="form-input w-full">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-clock mr-1"></i>Heure d'Arrivée *
+                            </label>
+                            <input type="time" id="heureArrivee" required class="form-input w-full">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-clock mr-1"></i>Heure de Départ
+                            </label>
+                            <input type="time" id="heureDepart" class="form-input w-full">
+                        </div>
+                    </div>
+
+                    <!-- Stock -->
+                    <div class="section-blue">
+                        <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-boxes mr-2"></i>Gestion des Stocks
+                        </h3>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Désignation *</label>
+                                <input type="text" id="designation" required class="form-input w-full">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Stock de Départ *</label>
+                                <input type="number" id="stockDepart" min="0" required class="form-input w-full" onchange="calculateStock()">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Stock Vendu *</label>
+                                <input type="number" id="stockVendu" min="0" required class="form-input w-full" onchange="calculateStock()">
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-calculator mr-1"></i>Stock Restant (Calculé automatiquement)
+                            </label>
+                            <input type="number" id="stockRestant" readonly class="form-input w-full bg-gray-100">
+                        </div>
+                    </div>
+
+                    <!-- Gadgets -->
+                    <div class="section-green">
+                        <h3 class="font-semibold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-gift mr-2"></i>Gadgets Distribués
+                        </h3>
+                        <div id="gadgetsContainer" class="space-y-3">
+                            <!-- Les gadgets seront ajoutés dynamiquement -->
+                        </div>
+                    </div>
+
+                    <!-- Performance -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-users mr-1"></i>Personnes Approchées *
+                            </label>
+                            <input type="number" id="personnesApprochees" min="0" required class="form-input w-full" onchange="calculateConversion()">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                <i class="fas fa-shopping-cart mr-1"></i>Personnes Ayant Acheté *
+                            </label>
+                            <input type="number" id="personnesAchete" min="0" required class="form-input w-full" onchange="calculateConversion()">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-percentage mr-1"></i>Taux de Conversion (Calculé automatiquement)
+                        </label>
+                        <input type="text" id="tauxConversion" readonly class="form-input w-full bg-gray-100">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-comment mr-1"></i>Commentaires
+                        </label>
+                        <textarea id="commentaires" rows="3" class="form-input w-full resize-none" placeholder="Ajoutez vos observations..."></textarea>
+                    </div>
+
+                    <button type="submit" class="w-full btn-success text-white p-4 rounded-lg font-medium text-lg">
+                        <i class="fas fa-save mr-2"></i>Enregistrer les Données
+                    </button>
+                </form>
+            </div>
+
+            <!-- Statistiques Promotrice -->
+            <div class="mt-6 card p-6">
+                <h3 class="text-xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-chart-bar mr-2"></i>Vos Statistiques
+                </h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div class="stat-card text-blue-600">
+                        <div class="stat-number" id="totalVentes">0</div>
+                        <div class="stat-label">Ventes Total</div>
+                    </div>
+                    <div class="stat-card text-green-600">
+                        <div class="stat-number" id="moyenneConversion">0%</div>
+                        <div class="stat-label">Taux Moyen</div>
+                    </div>
+                    <div class="stat-card text-purple-600">
+                        <div class="stat-number" id="totalJours">0</div>
+                        <div class="stat-label">Jours Actifs</div>
+                    </div>
+                    <div class="stat-card text-orange-600">
+                        <div class="stat-number" id="totalGadgets">0</div>
+                        <div class="stat-label">Gadgets Distribués</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Admin Interface -->
+        <div id="adminInterface" class="hidden">
+            <!-- Gestion des Gadgets -->
+            <div class="card p-6 mb-6">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-gift mr-2"></i>Gestion des Gadgets
+                </h2>
+                
+                <div class="flex gap-4 mb-6">
+                    <input type="text" id="nouveauGadget" placeholder="Nom du gadget" class="form-input flex-1">
+                    <button onclick="ajouterGadget()" class="btn-primary text-white px-6 py-3 rounded-lg">
+                        <i class="fas fa-plus mr-2"></i>Ajouter
+                    </button>
+                </div>
+
+                <div id="listeGadgets" class="space-y-2">
+                    <!-- Les gadgets seront listés ici -->
+                </div>
+            </div>
+
+            <!-- Dashboard Admin -->
+            <div class="card p-6">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800">
+                    <i class="fas fa-tachometer-alt mr-2"></i>Dashboard Administrateur
+                </h2>
+
+                <!-- Statistiques Globales -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-gradient-to-r from-blue-500 to-blue-600 text-white p-6 rounded-lg shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-3xl font-bold" id="adminTotalVentes">0</div>
+                                <div class="text-blue-100">Total Ventes</div>
+                            </div>
+                            <i class="fas fa-shopping-cart text-4xl text-blue-200"></i>
+                        </div>
+                    </div>
+                    <div class="bg-gradient-to-r from-green-500 to-green-600 text-white p-6 rounded-lg shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-3xl font-bold" id="adminTotalPromotrices">0</div>
+                                <div class="text-green-100">Promotrices Actives</div>
+                            </div>
+                            <i class="fas fa-users text-4xl text-green-200"></i>
+                        </div>
+                    </div>
+                    <div class="bg-gradient-to-r from-purple-500 to-purple-600 text-white p-6 rounded-lg shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-3xl font-bold" id="adminMoyenneConversion">0%</div>
+                                <div class="text-purple-100">Taux Moyen Global</div>
+                            </div>
+                            <i class="fas fa-percentage text-4xl text-purple-200"></i>
+                        </div>
+                    </div>
+                    <div class="bg-gradient-to-r from-orange-500 to-orange-600 text-white p-6 rounded-lg shadow-lg">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <div class="text-3xl font-bold" id="adminTotalGadgets">0</div>
+                                <div class="text-orange-100">Total Gadgets Distribués</div>
+                            </div>
+                            <i class="fas fa-gift text-4xl text-orange-200"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Graphique -->
+                <div class="chart-container mb-8">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+
+                <!-- Liste des Promotrices -->
+                <div>
+                    <h3 class="text-xl font-bold mb-4 text-gray-800">Performance par Promotrice</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full bg-white border border-gray-200 rounded-lg">
+                            <thead class="bg-gray-100">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-700">
+                                        <i class="fas fa-user mr-1"></i>Nom
+                                    </th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-700">
+                                        <i class="fas fa-shopping-cart mr-1"></i>Ventes
+                                    </th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-700">
+                                        <i class="fas fa-percentage mr-1"></i>Taux Conversion
+                                    </th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-700">
+                                        <i class="fas fa-gift mr-1"></i>Gadgets
+                                    </th>
+                                    <th class="px-4 py-3 text-left font-semibold text-gray-700">
+                                        <i class="fas fa-store mr-1"></i>Dernier Magasin
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="adminTableBody">
+                                <!-- Les données seront ajoutées dynamiquement -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Scripts -->
+    <script src="/js/storage.js"></script>
+    <script src="/js/offline.js"></script>
+    <script src="/js/charts.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
+
